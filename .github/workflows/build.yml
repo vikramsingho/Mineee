@@ -1,31 +1,25 @@
 name: Build Kaal APK
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
+on: [push, workflow_dispatch]
 permissions:
   contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - run: unzip -o kaal.zip -d project
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v5
-        with:
-          gradle-version: 8.11.1
-      - run: gradle assembleDebug
-        working-directory: project
-      - uses: actions/upload-artifact@v5
-        with:
-          name: kaal-apk
-          path: project/app/build/outputs/apk/debug/app-debug.apk
-      - run: |
-          cp project/app/build/outputs/apk/debug/app-debug.apk kaal.apk
-          gh release create "build-${{ github.run_number }}" kaal.apk --title "Kaal build ${{ github.run_number }}" --notes "Kaal APK" --target "${{ github.sha }}"
+      - uses: actions/checkout@v4
+      - run: unzip -o kaal.zip -d src
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle -p src assembleDebug
+      - name: Check the APK
+        run: |
+          cp src/app/build/outputs/apk/debug/app-debug.apk Kaal.apk
+          "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner" verify Kaal.apk
+          ls -l Kaal.apk
+          sha256sum Kaal.apk
+      - name: Publish the APK without a zip
         env:
           GH_TOKEN: ${{ github.token }}
+        run: gh release create "build-${{ github.run_number }}-${{ github.run_attempt }}" Kaal.apk --title "Kaal build ${{ github.run_number }}" --notes "Download Kaal.apk"
