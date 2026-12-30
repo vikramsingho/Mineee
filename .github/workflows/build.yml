@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -22,3 +24,8 @@ jobs:
         with:
           name: kaal-apk
           path: project/app/build/outputs/apk/debug/app-debug.apk
+      - run: |
+          cp project/app/build/outputs/apk/debug/app-debug.apk kaal.apk
+          gh release create "build-${{ github.run_number }}" kaal.apk --title "Kaal build ${{ github.run_number }}" --notes "Kaal APK" --target "${{ github.sha }}"
+        env:
+          GH_TOKEN: ${{ github.token }}
